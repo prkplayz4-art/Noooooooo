@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Priyansh AI Panel</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    color:white;
+    display:flex;
+}
+
+/* SIDEBAR */
+.sidebar{
+    width:220px;
+    background:#0b3d2e;
+    height:100vh;
+    padding:15px;
+    box-sizing:border-box;
+}
+
+.menu-btn{
+    width:100%;
+    padding:12px;
+    margin:8px 0;
+    border:none;
+    border-radius:12px;
+    background:#145a32;
+    color:white;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+.menu-btn:active{
+    transform:scale(0.95);
+    background:#1db954;
+}
+
+/* MAIN */
+.main{
+    flex:1;
+    padding:20px;
+    box-sizing:border-box;
+}
+
+/* CHAT AREA */
+#chat{
+    height:55vh;
+    overflow-y:auto;
+    background:#081c15;
+    padding:10px;
+    border-radius:15px;
+    display:flex;
+    flex-direction:column;
+}
+
+.msg{
+    padding:10px;
+    margin:6px 0;
+    border-radius:15px;
+    max-width:70%;
+    animation:fadeIn 0.3s ease;
+}
+
+.user{
+    align-self:flex-end;
+    background:#1db954;
+}
+
+.bot{
+    align-self:flex-start;
+    background:#145a32;
+}
+
+@keyframes fadeIn{
+    from{opacity:0; transform:translateY(5px);}
+    to{opacity:1; transform:translateY(0);}
+}
+
+/* INPUT */
+.input-area{
+    display:flex;
+    margin-top:10px;
+}
+
+input{
+    flex:1;
+    padding:10px;
+    border-radius:12px;
+    border:none;
+    outline:none;
+}
+
+.send-btn{
+    margin-left:8px;
+    padding:10px 15px;
+    border:none;
+    border-radius:12px;
+    background:#1db954;
+    color:white;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+.send-btn:active{
+    transform:scale(0.9);
+}
+
+/* CONTROL PANEL */
+.controls{
+    margin-top:20px;
+    text-align:center;
+}
+
+.ctrl-btn{
+    width:70px;
+    height:45px;
+    margin:6px;
+    border-radius:15px;
+    border:none;
+    background:#1db954;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+.ctrl-btn:active{
+    transform:scale(0.9);
+}
+
+/* LOG PANEL */
+#logs{
+    margin-top:20px;
+    height:120px;
+    overflow-y:auto;
+    background:#081c15;
+    border-radius:12px;
+    padding:10px;
+    font-size:12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+    <h3>🌿 Menu</h3>
+    <button class="menu-btn" onclick="showChat()">Chat</button>
+    <button class="menu-btn" onclick="showControls()">Controls</button>
+    <button class="menu-btn" onclick="showLogs()">Logs</button>
+</div>
+
+<div class="main">
+
+    <h2>Priyansh AI Panel</h2>
+
+    <!-- CHAT -->
+    <div id="chatSection">
+        <div id="chat"></div>
+
+        <div class="input-area">
+            <input type="text" id="msgInput" placeholder="Type message...">
+            <button class="send-btn" onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+    <!-- CONTROLS -->
+    <div id="controlSection" style="display:none;">
+        <div class="controls">
+            <div>
+                <button class="ctrl-btn" onclick="sendCmd('UP')">UP</button>
+            </div>
+            <div>
+                <button class="ctrl-btn" onclick="sendCmd('LEFT')">LEFT</button>
+                <button class="ctrl-btn" onclick="sendCmd('OK')">OK</button>
+                <button class="ctrl-btn" onclick="sendCmd('RIGHT')">RIGHT</button>
+            </div>
+            <div>
+                <button class="ctrl-btn" onclick="sendCmd('DOWN')">DOWN</button>
+            </div>
+            <div>
+                <button class="ctrl-btn" onclick="sendCmd('BACK')">BACK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LOGS -->
+    <div id="logSection" style="display:none;">
+        <div id="logs"></div>
+    </div>
+
+</div>
+
+<script>
+const chat = document.getElementById("chat");
+const logs = document.getElementById("logs");
+
+function showChat(){
+    document.getElementById("chatSection").style.display="block";
+    document.getElementById("controlSection").style.display="none";
+    document.getElementById("logSection").style.display="none";
+}
+
+function showControls(){
+    document.getElementById("chatSection").style.display="none";
+    document.getElementById("controlSection").style.display="block";
+    document.getElementById("logSection").style.display="none";
+}
+
+function showLogs(){
+    document.getElementById("chatSection").style.display="none";
+    document.getElementById("controlSection").style.display="none";
+    document.getElementById("logSection").style.display="block";
+}
+
+function addMessage(text,type){
+    const div=document.createElement("div");
+    div.className="msg "+type;
+    div.innerText=text;
+    chat.appendChild(div);
+    chat.scrollTop=chat.scrollHeight;
+}
+
+function sendMessage(){
+    const input=document.getElementById("msgInput");
+    const text=input.value.trim();
+    if(!text) return;
+
+    addMessage(text,"user");
+    input.value="";
+
+    // For ESP32:
+    fetch("/chat?msg="+encodeURIComponent(text))
+    .then(res=>res.text())
+    .then(data=>{
+        addMessage(data,"bot");
+        log("AI: "+data);
+    })
+    .catch(()=>{
+        log("Server not connected");
+    });
+}
+
+function sendCmd(cmd){
+    fetch("/cmd?btn="+cmd);
+    log("Command: "+cmd);
+}
+
+function log(text){
+    logs.innerHTML+=text+"<br>";
+    logs.scrollTop=logs.scrollHeight;
+}
+</script>
+
+</body>
+</html>
